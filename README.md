@@ -168,6 +168,21 @@ And it auto-fills the application form based on your profile.
 
 ---
 
+📚 Educational Purpose Only
+This project is developed solely for educational and research purposes. It demonstrates how automation, scraping, and AI (like Gemini) can be integrated for job search use cases, including:
+
+Scraping internship/job listings
+
+Auto-filling and submitting applications
+
+Leveraging AI models for decision-making
+
+⚠️ Disclaimer:
+This tool is not intended for use on real-world platforms without permission.
+Using automation to interact with third-party websites may violate their Terms of Service.
+
+By using this project, you agree to take full responsibility and comply with all legal and ethical guidelines by own.
+
 ## 🤝 Contributing
 
 Pull requests are welcome. If you have feature suggestions or bugs, feel free to open issues.
@@ -184,7 +199,5 @@ MIT License. Use responsibly. This is intended for educational and personal auto
 
 **Manish Yadav**
 🔗 [GitHub](https://github.com/manishgk9) | 🌐 Internshala: Automation 😎
-
-```
 
 ```
