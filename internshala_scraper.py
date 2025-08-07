@@ -11,8 +11,6 @@ import resume_handler
 import json
 from selenium.common.exceptions import NoSuchElementException
 from google import genai
-from selenium.webdriver.support.ui import Select
-from selenium.common.exceptions import ElementNotInteractableException
 class InternShalaScraper:
     def __init__(self,username=None,password=None,save_cookie=False,headless=False,gimini_token=None):
         options = uc.ChromeOptions()
@@ -38,6 +36,7 @@ class InternShalaScraper:
         options.add_argument("--disable-features=VizDisplayCompositor")
         self.client = genai.Client(api_key=gimini_token)if gimini_token else None
         self.driver=uc.Chrome(options=options)
+        self.driver.set_window_size(830, 680)
         if os.path.exists('internshala_cookies.pkl'):
             self._load_cookie()
             # time.sleep(1)
@@ -94,13 +93,13 @@ class InternShalaScraper:
     def apply_job_or_int(self,job_url):
         if not self.gimini_token:
             print('please provide a gimini token !')
-            return
+            return False
     # if not job_url.rstrip('/').lower() in internshala_bot.driver.current_url.rstrip('/').lower():
     #     
         self.driver.get(job_url)
         if not self._helper_is_apply_btn_clicable():  
             print("⏭ Skipping job, already applied.")
-            return
+            return True
 
         try:
             time.sleep(2)
@@ -110,30 +109,32 @@ class InternShalaScraper:
             job_detail=self._scrape_job_detail(html)
             if not job_detail:
                 print('unable to locate the questionare..')
-                return 
+                return False
             position=job_detail['position']
             skills=job_detail['skills']
             company=job_detail['company']
             about=job_detail['about']
             int_or_job='job'
-            self._behave_like_human(3.4,4)
-            # from bs4 import BeautifulSoup
-            # page=self.driver.page_source
-            # sp=BeautifulSoup(page,'html.parser')
-            # print(self.driver.current_url)
-            # print(sp.find_all('button',class_="btn btn-primary top_apply_now_cta"))
-            apply_btn = WebDriverWait(self.driver, timeout=10).until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, "button.top_apply_now_cta.btn.btn-primary")))
-
-            # apply_btn = self.driver.find_element(By.CSS_SELECTOR, "button.top_apply_now_cta.btn.btn-primary")
-            apply_btn.click()
+            self._behave_like_human(1.1,2)
+            try:
+                apply_btn = WebDriverWait(self.driver, timeout=10).until(EC.element_to_be_clickable((By.XPATH, "//button[contains(text(), 'Apply now')]")))
+                apply_btn.click()
+            except Exception as e:
+                print(f'found this after clicking,{e}')
+                return False
             self._behave_like_human(1.3,2.5)
             if self.driver.current_url.rstrip('/').lower() in "https://internshala.com/student/resume?detail_source=resume_intermediate".rstrip('/').lower():
                 proceed_btn = self.driver.find_element(By.CSS_SELECTOR, ".btn.btn-large.education_incomplete.proceed-btn")
                 proceed_btn.click()
+                if BeautifulSoup(self.driver.page_source,'html.parser').find('div',{'id','external-job-modal'}):
+                    print('it can not be apply threw here it riderect u from internshala.. ')
+                    return False
                 self._behave_like_human(1.3,2.5)
-            
-            self._trying_to_solve_assignment(position,about,skills,company,int_or_job)
+            if BeautifulSoup(self.driver.page_source,'html.parser').find('div',{'id','external-job-modal'}):
+                    print('it can not be apply threw here it riderect u from internshala.. ')
+                    return False
+            if self._trying_to_solve_assignment(position,about,skills,company,int_or_job):
+                return True
             # no locating element
             # pprint(response)
             
@@ -141,6 +142,7 @@ class InternShalaScraper:
             print("Applied successfully.")
         except Exception as e:
             print(f"Error during apply: {e}")
+            return False
 
 
     def _helper_query_url(self,query='',page=1):
@@ -150,12 +152,18 @@ class InternShalaScraper:
         else:
             return f"https://internshala.com/jobs/keywords-{query}/page-{page}/"
 
-    def _helper_internships_or_jobs_scraper(self,html_data):
+    def _helper_internships_or_jobs_scraper(self,html_data,):
         soup = BeautifulSoup(html_data, 'html.parser')
+        individual_class="container-fluid individual_internship view_detail_button visibilityTrackerItem"
         internship_class="container-fluid individual_internship easy_apply button_easy_apply_t visibilityTrackerItem"
         internship_list=soup.find('div',{"id":"internship_list_container"})
+        choose_class=None
+        if soup.find('div',{'class',individual_class}):
+            choose_class=individual_class
+        else:
+            choose_class=internship_class
         if internship_list:
-            internships=internship_list.find_all('div',{"class":internship_class})
+            internships=internship_list.find_all('div',{"class":choose_class})
             internship_data=[]
             for internship in internships:
                 internship_id = internship.get('internshipid')
@@ -414,6 +422,7 @@ class InternShalaScraper:
             submit=self.driver.find_element(By.ID,'submit')
             time.sleep(1)
             submit.submit()
+            return True
 
             # 
         print("Sending request to gimini here..")
@@ -430,7 +439,7 @@ class InternShalaScraper:
             return True
         except Exception as e:
             print('something whent wrong..')
-            return
+            return False
         
 
     def _helper_is_apply_btn_clicable(self):
